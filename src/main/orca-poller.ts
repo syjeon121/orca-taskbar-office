@@ -1,4 +1,4 @@
-import type { SessionInfo, SessionStatus } from '../shared/types'
+import type { BackgroundKind, BackgroundTask, SessionInfo, SessionStatus } from '../shared/types'
 import { callOrca } from './orca-cli'
 import { publishSessions } from './session-hub'
 import { getSettings } from './settings'
@@ -16,8 +16,14 @@ interface OrcaAgent {
   paneKey?: string
   agentType?: string | null
   state?: string
+  /** 'monitoring' while working only on background work after the turn ended */
+  workingMode?: string
   interrupted?: boolean
-  mainAgent?: { outcome?: string }
+  mainAgent?: { state?: string; outcome?: string }
+  /** Background work: shell commands, subagents, workflows, monitors */
+  children?: { kind?: string; description?: string; state?: string }[]
+  /** Claude subagents, from Orca builds that report them apart from children */
+  subagents?: { description?: string; state?: string }[]
   stateStartedAt?: number
   conversationName?: string | null
   taskTitle?: string | null
@@ -69,6 +75,22 @@ function statusOf(agent: OrcaAgent): { status: SessionStatus; quiet: boolean } {
     default:
       return { status: 'done', quiet: false }
   }
+}
+
+const BACKGROUND_KINDS: BackgroundKind[] = ['command', 'agent', 'workflow', 'monitor', 'unknown']
+/** More than this is never drawn, and the tooltip would only get long */
+const MAX_BACKGROUND = 8
+
+/** Background work still running. Uses children when Orca reports them; otherwise its subagent list */
+function backgroundOf(agent: OrcaAgent): BackgroundTask[] {
+  const running = (item: { state?: string }): boolean => item.state === 'working'
+  const tasks: BackgroundTask[] = agent.children
+    ? agent.children.filter(running).map((c) => ({
+        kind: BACKGROUND_KINDS.includes(c.kind as BackgroundKind) ? (c.kind as BackgroundKind) : 'unknown',
+        description: firstLine(c.description).slice(0, 120),
+      }))
+    : (agent.subagents ?? []).filter(running).map((s) => ({ kind: 'agent', description: firstLine(s.description).slice(0, 120) }))
+  return tasks.slice(0, MAX_BACKGROUND)
 }
 
 function firstLine(text: string | null | undefined): string {
@@ -126,6 +148,8 @@ function parse(stdout: string, environment: OrcaEnvironment | null): Candidate[]
           toolInput: typeof agent.toolInput === 'string' && agent.toolInput ? agent.toolInput : null,
           since: agent.stateStartedAt ?? Date.now(),
           lastMessage: firstLine(agent.lastAssistantMessage).slice(0, 200),
+          monitoring: status === 'working' && agent.workingMode === 'monitoring' && agent.mainAgent?.state === 'done',
+          background: backgroundOf(agent),
         },
       })
     }

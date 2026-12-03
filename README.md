@@ -14,6 +14,7 @@ A pixel-art office that lives just above your Windows taskbar. Every [Orca](http
 - **One character per session**: working, waiting for you, done, failed and interrupted each look different.
 - **Results wait for you**: a finished character stays at its desk with its mark until you click it or read the session in Orca.
 - **See what they're doing**: a short label above each working character shows the first line of what the agent last said, or the file or command it is working on. Waiting and finished characters keep the first line of their last reply there until you check it.
+- **Background work**: each background command or subagent shows up as a small helper drone next to its character. When the agent's turn is over and only background work is left, the character leans back at the desk with a coffee.
 - **Click to jump**: clicking a character opens its workspace in Orca.
 - **Remote environments**: sessions from remote Orca environments show up in the same office.
 
@@ -38,6 +39,7 @@ npm start
 | Session | Character | Bubble |
 |---|---|---|
 | Working | Types at a desk in the office | Current tool icon and `...`, with a label like `Let me run the tests` or `npm test` on top |
+| Turn done, background work running | Leans back at the desk with a coffee, helper drones alongside | Hourglass |
 | Waiting for you | Waves at the desk | Red `!`, with the agent's question as a label |
 | Done | Cheers, then waits at the desk until you check | White check on green, with the last reply as a label |
 | Failed / interrupted | Scratches head, then waits at the desk | Red `X` / gray pause, with the last reply as a label |

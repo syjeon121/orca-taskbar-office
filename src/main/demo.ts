@@ -1,4 +1,4 @@
-import type { SessionInfo, SessionStatus } from '../shared/types'
+import type { BackgroundTask, SessionInfo, SessionStatus } from '../shared/types'
 import { publishSessions } from './session-hub'
 
 // Fake session source for checking the scene and animations without Orca ("Demo mode" in the tray).
@@ -24,6 +24,20 @@ const MESSAGES: Partial<Record<SessionStatus, string[]>> = {
   interrupted: ['Stopped before editing the config.'],
 }
 
+/** Background work a demo session may start */
+const BACKGROUND: BackgroundTask[] = [
+  { kind: 'command', description: 'npm run dev' },
+  { kind: 'command', description: 'npm test -- --watch' },
+  { kind: 'agent', description: 'Review the auth changes' },
+  { kind: 'workflow', description: 'Migrate the API docs' },
+  { kind: 'monitor', description: 'Watch the deploy logs' },
+]
+
+/** A random pick of background work, count items */
+function someBackground(count: number): BackgroundTask[] {
+  return [...BACKGROUND].sort(() => Math.random() - 0.5).slice(0, count)
+}
+
 let sessions: SessionInfo[] = []
 let nextId = 1
 let autoTimer: NodeJS.Timeout | null = null
@@ -42,6 +56,9 @@ function setStatus(session: SessionInfo, status: SessionStatus): void {
   session.tool = tool
   session.toolInput = input
   session.since = Date.now()
+  session.monitoring = false
+  // Some work runs with background tasks alongside
+  session.background = status === 'working' && Math.random() < 0.35 ? someBackground(1 + Math.floor(Math.random() * 2)) : []
   const messages = MESSAGES[status]
   if (messages) session.lastMessage = pick(messages)
   // Like Orca: a finished session stays unread (keeping its mark) until it's looked at
@@ -71,6 +88,8 @@ function addSession(): void {
     toolInput: null,
     since: Date.now(),
     lastMessage: 'This is a demo session.',
+    monitoring: false,
+    background: [],
   })
 }
 
@@ -91,6 +110,21 @@ export const demo = {
     const candidates = withStatus('working', ...(status === 'waiting' ? [] : (['waiting'] as SessionStatus[])))
     if (candidates.length === 0) return
     setStatus(pick(candidates), status)
+    publish()
+  },
+  /** Ends one working session's turn while background work keeps running */
+  monitor(): void {
+    const candidates = withStatus('working').filter((s) => !s.monitoring)
+    if (candidates.length === 0) return
+    const target = pick(candidates)
+    setStatus(target, 'working')
+    Object.assign(target, {
+      monitoring: true,
+      tool: null,
+      toolInput: null,
+      lastMessage: 'Started the dev server and tests in the background.',
+      background: someBackground(1 + Math.floor(Math.random() * 3)),
+    })
     publish()
   },
   /** Removes one resting session from the list (it goes home) */
@@ -124,7 +158,8 @@ function autoStep(): void {
   if (sessions.length < 4 || (roll < 0.08 && sessions.length < 10)) demo.add()
   else if (roll < 0.15 && resting > 0 && sessions.length > 4) demo.remove()
   else if (roll < 0.55 && resting > 0 && busy < 6) demo.start()
-  else if (roll < 0.65) demo.finish('waiting')
+  else if (roll < 0.62) demo.finish('waiting')
+  else if (roll < 0.68) demo.monitor()
   else if (roll < 0.9) demo.finish('done')
   else if (roll < 0.95) demo.finish('failed')
   else demo.finish('interrupted')
@@ -159,6 +194,16 @@ export function startDemo(): void {
     work.forEach(([message, tool, input], i) => {
       setStatus(sessions[i], 'working')
       Object.assign(sessions[i], { lastMessage: message, tool, toolInput: input })
+    })
+    // Background work: one session works with a dev server alongside, one has ended its turn and watches two tasks
+    for (const s of sessions) s.background = []
+    sessions[0].background = [BACKGROUND[0]]
+    Object.assign(sessions[4], {
+      monitoring: true,
+      tool: null,
+      toolInput: null,
+      lastMessage: 'Started the dev server and tests in the background.',
+      background: [BACKGROUND[1], BACKGROUND[2]],
     })
     setStatus(sessions[5], 'waiting')
     Object.assign(sessions[5], { lastMessage: 'Can I run npm install?' })

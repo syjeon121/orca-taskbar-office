@@ -46,11 +46,12 @@ Furniture order is set by `OFFICE_PATTERN` (office) and `LOUNGE_PATTERN` (lounge
 
 ## Orca data
 
-Sessions come from `orca worktree ps --json`, plus `--environment <id>` for each remote environment. Fields used per agent: `paneKey` (session id), `agentType`, `state`, `mainAgent.outcome`, `interrupted`, `stateStartedAt`, `conversationName`, `lastAssistantMessage` (tooltip and work labels), `toolName`, `toolInput` (work labels) and `activity.unread`.
+Sessions come from `orca worktree ps --json`, plus `--environment <id>` for each remote environment. Fields used per agent: `paneKey` (session id), `agentType`, `state`, `mainAgent.outcome`, `interrupted`, `stateStartedAt`, `conversationName`, `lastAssistantMessage` (tooltip and work labels), `toolName`, `toolInput` (work labels), `activity.unread`, `workingMode` and `mainAgent.state` (turn over, background work left), and `children` (background work; `subagents` on Orca builds without `children`).
 
 | Orca | Character |
 |---|---|
 | `working` | Working |
+| `working` + `workingMode: monitoring` + `mainAgent.state: done` | Watching background work (seated with a coffee, hourglass) |
 | `blocked`, `waiting` | Waiting for you |
 | `done` + `success` | Done |
 | `done` + `failure` | Failed |

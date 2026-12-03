@@ -16,6 +16,14 @@ const TOOLS: [string, string][] = [
   ['WebFetch', 'https://developer.mozilla.org/en-US/docs/Web/API/Canvas_API'],
 ]
 
+/** Last reply per status, so waiting and finished characters have something to show in their label */
+const MESSAGES: Partial<Record<SessionStatus, string[]>> = {
+  waiting: ['Can I run npm install?', 'Which branch should I merge into?'],
+  done: ['All tests pass and the fix is pushed.', '로그인 버그를 고쳤고 테스트도 추가했어요.'],
+  failed: ['The build fails on a missing dependency.'],
+  interrupted: ['Stopped before editing the config.'],
+}
+
 let sessions: SessionInfo[] = []
 let nextId = 1
 let autoTimer: NodeJS.Timeout | null = null
@@ -34,6 +42,8 @@ function setStatus(session: SessionInfo, status: SessionStatus): void {
   session.tool = tool
   session.toolInput = input
   session.since = Date.now()
+  const messages = MESSAGES[status]
+  if (messages) session.lastMessage = pick(messages)
   // Like Orca: a finished session stays unread (keeping its mark) until it's looked at
   session.unread = status !== 'working' && status !== 'waiting'
 }
@@ -151,7 +161,9 @@ export function startDemo(): void {
       Object.assign(sessions[i], { lastMessage: message, tool, toolInput: input })
     })
     setStatus(sessions[5], 'waiting')
+    Object.assign(sessions[5], { lastMessage: 'Can I run npm install?' })
     for (const s of sessions.slice(6, 8)) s.unread = true
+    Object.assign(sessions[6], { lastMessage: 'All tests pass and the fix is pushed.' })
     publish()
     return
   }

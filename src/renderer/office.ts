@@ -474,20 +474,28 @@ export class Office {
     return c ? Math.round(c.x) + CHAR_W / 2 : null
   }
 
-  /** Work labels for characters working at their spot */
+  /** Labels for characters at their spot that are busy or have a result waiting to be acknowledged */
   labelAnchors(): LabelAnchor[] {
-    return this.chars
-      .filter((c) => !c.leaving && c.arrived && c.info.status === 'working')
-      .map((c) => ({
+    const anchors: LabelAnchor[] = []
+    for (const c of this.chars) {
+      if (c.leaving || !c.arrived) continue
+      const busy = isBusy(c.info.status)
+      const result = this.pendingResult(c)
+      if (!busy && !result) continue
+      // What the agent said in this turn. The previous turn's reply doesn't count
+      const said = c.info.lastMessage !== c.staleMessage ? narration(c.info.lastMessage) : ''
+      // While busy, fall back to the tool's file/command when it said nothing new
+      const text = busy ? said || workLabel(c.info.tool, c.info.toolInput, c.info.title) : said
+      if (!text) continue
+      anchors.push({
         id: c.id,
         cx: Math.round(c.x) + CHAR_W / 2,
-        // What the agent last said about its work, or the tool's file/command when it said nothing new
-        text:
-          (c.info.lastMessage !== c.staleMessage && narration(c.info.lastMessage)) ||
-          workLabel(c.info.tool, c.info.toolInput, c.info.title),
+        text,
+        mark: c.info.status === 'waiting' ? 'bang' : result,
         since: c.info.since,
-      }))
-      .filter((a) => a.text)
+      })
+    }
+    return anchors
   }
 
   setHovered(id: string | null): void {

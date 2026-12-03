@@ -1,6 +1,6 @@
 import type { Layout } from '../shared/types'
 
-// Work labels: a short line of what each working character is doing, drawn in the lane at the top of the strip.
+// Work labels: a short line of what each busy or finished character is doing or last said, drawn in the lane at the top of the strip.
 // Drawn on its own canvas at device resolution so text stays sharp and can show any script, Hangul included.
 
 /** Pulls the interesting field out of a JSON-shaped tool input (agents differ in how they report it) */
@@ -61,15 +61,25 @@ export function workLabel(tool: string | null, input: string | null, title: stri
   return text
 }
 
-/** First sentence of what the agent last said, as plain text (markdown marks and a trailing colon or period removed) */
+/** First line of what the agent last said, as plain text (markdown marks and a trailing colon or period removed) */
 export function narration(message: string): string {
-  const plain = message
+  const plain = (message.split('\n').find((line) => line.trim()) ?? '')
     .replace(/[*_`#>]+/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\s+/g, ' ')
     .trim()
-  const sentence = /^.*?[.!?。](?=\s|$)/.exec(plain)?.[0] ?? plain
-  return sentence.replace(/[\s.:：。…]+$/, '').trim()
+  return plain.replace(/[\s.:：。…]+$/, '').trim()
+}
+
+/** State shown as a colored dot at the start of the label. null while working */
+export type LabelMark = 'bang' | 'check' | 'fail' | 'pause'
+
+/** Same colors as the bubbles overhead */
+const MARK_COLORS: Record<LabelMark, string> = {
+  bang: '#e0453a',
+  check: '#2fb35a',
+  fail: '#e0453a',
+  pause: '#7a7f8a',
 }
 
 export interface LabelAnchor {
@@ -77,6 +87,8 @@ export interface LabelAnchor {
   /** Scene x of the character's center */
   cx: number
   text: string
+  /** Waiting or finished: a dot in the bubble's color so the label doesn't read as ongoing work */
+  mark: LabelMark | null
   /** When the current status started. Newer work wins when labels compete for room */
   since: number
 }
@@ -109,6 +121,8 @@ export function drawLabels(ctx: CanvasRenderingContext2D, anchors: LabelAnchor[]
   const font = Math.round(s * 5.8)
   const padX = Math.round(font * 0.85)
   const radius = Math.min(6, boxH / 2)
+  const dot = Math.round(font * 0.55)
+  const dotSpace = dot + Math.round(font * 0.45)
   ctx.font = `600 ${font}px "Segoe UI", "Malgun Gothic", sans-serif`
   ctx.textBaseline = 'middle'
 
@@ -123,8 +137,9 @@ export function drawLabels(ctx: CanvasRenderingContext2D, anchors: LabelAnchor[]
     let room = MAX_WIDTH
     if (i > 0) room = Math.min(room, a.cx - sorted[i - 1].cx - GAP)
     if (i < sorted.length - 1) room = Math.min(room, sorted[i + 1].cx - a.cx - GAP)
-    const text = fit(ctx, a.text, room * s - padX * 2)
-    const w = Math.ceil(ctx.measureText(text).width) + padX * 2
+    const lead = a.mark ? dotSpace : 0
+    const text = fit(ctx, a.text, room * s - padX * 2 - lead)
+    const w = Math.ceil(ctx.measureText(text).width) + padX * 2 + lead
     const x = Math.max(0, Math.min(layout.sceneWidth * s - w, Math.round(a.cx * s - w / 2)))
     const hovered = a.id === hoveredId
 
@@ -138,7 +153,13 @@ export function drawLabels(ctx: CanvasRenderingContext2D, anchors: LabelAnchor[]
       ctx.lineWidth = 2
       ctx.stroke()
     }
+    if (a.mark) {
+      ctx.fillStyle = MARK_COLORS[a.mark]
+      ctx.beginPath()
+      ctx.arc(x + padX + dot / 2, MARGIN_Y + boxH / 2, dot / 2, 0, Math.PI * 2)
+      ctx.fill()
+    }
     ctx.fillStyle = '#f2f2ec'
-    ctx.fillText(text, x + padX, MARGIN_Y + boxH / 2 + 1)
+    ctx.fillText(text, x + padX + lead, MARGIN_Y + boxH / 2 + 1)
   })
 }

@@ -60,6 +60,28 @@
         overflow: hidden;
         overflow-wrap: anywhere;
       }
+      #background {
+        margin-top: 5px;
+        padding-top: 5px;
+        border-top: 1px solid #3a3a46;
+        color: #b9b6c4;
+      }
+      #background div {
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      #background .heading {
+        color: #8a8798;
+        font-size: 11px;
+      }
+      #background .dot {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-right: 5px;
+        border-radius: 2px;
+      }
       #hint {
         margin-top: 5px;
         font-size: 11px;
@@ -73,6 +95,7 @@
       <div id="title"></div>
       <div id="status"></div>
       <div id="message"></div>
+      <div id="background"></div>
       <div id="hint"></div>
     </div>
     <script src="tooltip.js"></script>

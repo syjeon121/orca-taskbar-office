@@ -1,5 +1,7 @@
 // UI strings for every supported language. English is the default.
 
+import type { BackgroundKind } from './types'
+
 export type Language = 'en' | 'ko'
 
 export const LANGUAGES: { value: Language; label: string }[] = [
@@ -52,6 +54,9 @@ export interface Strings {
   duration: (minutes: number) => string
   working: (tool: string | null, elapsed: string) => string
   waiting: (elapsed: string) => string
+  monitoring: (elapsed: string) => string
+  background: (count: number) => string
+  backgroundKinds: Record<BackgroundKind, string>
   done: (elapsed: string) => string
   failed: (elapsed: string) => string
   interrupted: (elapsed: string) => string
@@ -113,6 +118,9 @@ const en: Strings = {
   },
   working: (tool, t) => `Working${tool ? ` · ${tool}` : ''} · for ${t}`,
   waiting: (t) => `Waiting for you · for ${t}`,
+  monitoring: (t) => `Turn done, background work running · for ${t}`,
+  background: (n) => `Background work (${n})`,
+  backgroundKinds: { command: 'Command', agent: 'Subagent', workflow: 'Workflow', monitor: 'Monitor', unknown: 'Task' },
   done: (t) => `Done · ${t} ago`,
   failed: (t) => `Failed · ${t} ago`,
   interrupted: (t) => `Interrupted · ${t} ago`,
@@ -170,6 +178,9 @@ const ko: Strings = {
   },
   working: (tool, t) => `작업 중${tool ? ` · ${tool}` : ''} · ${t}째`,
   waiting: (t) => `응답을 기다리는 중 · ${t}째`,
+  monitoring: (t) => `턴 종료, 백그라운드 작업 실행 중 · ${t}째`,
+  background: (n) => `백그라운드 작업 (${n})`,
+  backgroundKinds: { command: '명령어', agent: '서브에이전트', workflow: '워크플로', monitor: '모니터', unknown: '작업' },
   done: (t) => `완료 · ${t} 전`,
   failed: (t) => `실패 · ${t} 전`,
   interrupted: (t) => `중단됨 · ${t} 전`,

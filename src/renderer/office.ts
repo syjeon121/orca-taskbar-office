@@ -2,7 +2,7 @@ import type { SessionInfo, SessionStatus } from '../shared/types'
 import { CHAR_H, CHAR_W, COFFEE_SLOTS, TABLE_SIDE_OFFSET, TREADMILL_H, type Geometry } from './scene'
 import { drawBackEffects, drawFloor, drawFrontEffects, drawShadow, renderSceneArt, type SceneArt } from './scene-art'
 import { narration, workLabel, type LabelAnchor } from './labels'
-import { drawBubble, drawCharacterOutlined, lookFor, toolKind, type BubbleKind, type Look, type Pose } from './sprites'
+import { drawBubble, drawCharacterOutlined, drawHelper, lookFor, MAX_HELPERS, toolKind, type BubbleKind, type Look, type Pose } from './sprites'
 
 // Takes the session list, then moves and draws the characters.
 // Each character derives where it should be from its status, walks there, and strikes a pose on arrival.
@@ -400,6 +400,11 @@ export class Office {
         if (c.hold) return c.hold.pose
         if (c.info.status === 'waiting') return 'wave'
         if (c.info.status !== 'working') return 'stand'
+        if (c.info.monitoring) {
+          // Turn over: lean back with a coffee while the background work runs. Standing spots sip standing up
+          const station = c.place.kind === 'desk' ? this.g.stations[c.place.i]?.kind : 'overflow'
+          return station === 'desk' || station === 'beanbag' || station === 'table' ? 'watch' : 'drink'
+        }
         if (c.place.kind === 'overflow') return 'standType'
         switch (this.g.stations[c.place.i]?.kind) {
           case 'standing':
@@ -431,6 +436,7 @@ export class Office {
     if (c.info.status === 'working') {
       // Assigned but still walking to the work spot: a blue arrow sets it apart from idle wandering
       if (!c.arrived) return c.facing === 1 ? 'goRight' : 'goLeft'
+      if (c.info.monitoring) return 'hourglass'
       // Alternate between the current tool icon and three dots
       const tool = toolKind(c.info.tool)
       return tool && now % TOOL_CYCLE_MS < TOOL_SHOW_MS ? tool : 'dots'
@@ -532,6 +538,18 @@ export class Office {
       this.chars.some((c) => atDesk(c) && c.place.kind === 'desk' && c.place.i === station && c.info.status === 'working')
     drawFrontEffects(ctx, g, lit, now)
     for (const c of this.chars) if (!atDesk(c)) drawOne(c)
+
+    // Helper drones for background work, stacked behind the character's shoulder (in front of it at the left wall)
+    for (const c of this.chars) {
+      if (c.leaving || c.info.background.length === 0) continue
+      ctx.globalAlpha = Math.max(0, Math.min(1, c.alpha))
+      const x = Math.round(c.x)
+      const hx = x >= 7 ? x - 6 : x + CHAR_W + 1
+      const headTop = feetY(c) - CHAR_H
+      const rows = [headTop + 1, headTop + 7, headTop - 5]
+      c.info.background.slice(0, MAX_HELPERS).forEach((task, i) => drawHelper(ctx, hx, rows[i], task.kind, now, i))
+      ctx.globalAlpha = 1
+    }
 
     for (const c of this.chars) {
       const kind = this.bubbleOf(c, now)

@@ -1,11 +1,28 @@
 import { addOutline, makeSurface, mix, OUTLINE, OUTLINE_HOVER, shade } from './pixel'
 import { CHAR_H, CHAR_W } from './scene'
+import type { BackgroundKind } from '../shared/types'
 
 // Draws characters and speech bubbles from rectangles. Looks and poses are pure code, no image files.
 
-export type Pose = 'stand' | 'walk' | 'run' | 'lift' | 'talk' | 'type' | 'typeStand' | 'lapType' | 'standType' | 'sit' | 'wave' | 'cheer' | 'trouble' | 'drink'
+export type Pose =
+  | 'stand'
+  | 'walk'
+  | 'run'
+  | 'lift'
+  | 'talk'
+  | 'type'
+  | 'typeStand'
+  | 'lapType'
+  | 'standType'
+  | 'sit'
+  | 'wave'
+  | 'cheer'
+  | 'trouble'
+  | 'drink'
+  /** Seated at the desk with a coffee, watching background work run */
+  | 'watch'
 export type ToolKind = 'terminal' | 'edit' | 'read' | 'search' | 'web' | 'agent'
-export type BubbleKind = 'dots' | 'bang' | 'check' | 'fail' | 'pause' | 'talk' | 'goLeft' | 'goRight' | ToolKind
+export type BubbleKind = 'dots' | 'bang' | 'check' | 'fail' | 'pause' | 'talk' | 'goLeft' | 'goRight' | 'hourglass' | ToolKind
 
 /** Maps a tool name to a bubble icon. Tool names differ between agents, so this matches on name fragments */
 export function toolKind(tool: string | null): ToolKind | null {
@@ -155,7 +172,7 @@ export function drawCharacter(
   }
 
   // Legs
-  if (pose === 'type' || pose === 'sit' || pose === 'lapType') {
+  if (pose === 'type' || pose === 'sit' || pose === 'lapType' || pose === 'watch') {
     p(look.pants, 2, 11, 7, 1) // thighs
     p(look.pantsDark, 2, 11, 2, 1)
     p(look.pants, 7, 12, 2, 1) // shins
@@ -345,7 +362,8 @@ export function drawCharacter(
       p(look.shirt, 7, 2, 1, 5)
       p(look.skin, 6 - slow, 1, 1, 1) // hand scratching the head
       break
-    case 'drink': {
+    case 'drink':
+    case 'watch': {
       armDown(0)
       // Raise the cup to the mouth for 1 second every 4 seconds
       const sipping = now % 4000 < 1000
@@ -376,6 +394,8 @@ const ICONS: Record<Exclude<BubbleKind, 'dots'>, { color: string; rows: string[]
   fail: { color: '#e0453a', rows: ['.#...#.', '..#.#..', '...#...', '..#.#..', '.#...#.'] },
   pause: { color: '#7a7f8a', rows: ['..#.#..', '..#.#..', '..#.#..', '..#.#..', '..#.#..'] },
   talk: { color: '#6a7080', rows: ['.##.###', '.......', '.#####.', '.......', '.###.#.'] },
+  // Turn over, waiting on background work
+  hourglass: { color: '#b07a3a', rows: ['.#####.', '..#.#..', '...#...', '..###..', '.#####.'] },
   // Task assigned, heading to the work spot. The arrow points the way the character is walking
   goLeft: { color: '#ffffff', bg: '#3b7dd8', border: '#1d3f70', rows: ['..#....', '.##....', '#######', '.##....', '..#....'] },
   goRight: { color: '#ffffff', bg: '#3b7dd8', border: '#1d3f70', rows: ['....#..', '....##.', '#######', '....##.', '....#..'] },
@@ -418,4 +438,49 @@ export function drawBubble(ctx: Ctx, x: number, headTop: number, kind: BubbleKin
   icon.rows.forEach((row, dy) => {
     for (let dx = 0; dx < row.length; dx++) if (row[dx] === '#') ctx.fillRect(ix + dx, iy + dy, 1, 1)
   })
+}
+
+// Helper drones: one per piece of background work, hovering behind the character.
+const HELPER_W = 5
+const HELPER_H = 4
+/** Body and eye color per kind of work */
+const HELPER_COLORS: Record<BackgroundKind, { body: string; eye: string }> = {
+  command: { body: '#5a6478', eye: '#7dff9a' },
+  agent: { body: '#d97757', eye: '#ffffff' },
+  workflow: { body: '#8a6ad0', eye: '#ffe066' },
+  monitor: { body: '#2f9e8a', eye: '#bfe9ff' },
+  unknown: { body: '#8a8f98', eye: '#ffffff' },
+}
+/** Most drones drawn per character. The tooltip lists all the work */
+export const MAX_HELPERS = 3
+const helperSurface = makeSurface(HELPER_W + 2, HELPER_H + 2)
+
+/** One outlined helper drone with its top-left corner at (x, y). phase staggers the animation between drones */
+export function drawHelper(ctx: Ctx, x: number, y: number, kind: BackgroundKind, now: number, phase: number): void {
+  const { canvas, ctx: hctx } = helperSurface
+  const { body, eye } = HELPER_COLORS[kind]
+  const t = now + phase * 170
+  const spin = Math.floor(t / 90) % 2
+  const blink = t % 3200 < 160
+  hctx.clearRect(0, 0, canvas.width, canvas.height)
+  const p = (color: string, dx: number, dy: number, w: number, h: number): void => {
+    hctx.fillStyle = color
+    hctx.fillRect(1 + dx, 1 + dy, w, h)
+  }
+  // Rotor blur, body, eyes, darker underside
+  if (spin) {
+    p('#c8ccd4', 0, 0, 2, 1)
+    p('#c8ccd4', 3, 0, 2, 1)
+  } else {
+    p('#c8ccd4', 1, 0, 3, 1)
+  }
+  p(body, 0, 1, 5, 2)
+  p(shade(body, -0.25), 1, 3, 3, 1)
+  if (!blink) {
+    p(eye, 1, 2, 1, 1)
+    p(eye, 3, 2, 1, 1)
+  }
+  addOutline(helperSurface)
+  const bob = Math.floor(t / 420) % 2
+  ctx.drawImage(canvas, x - 1, y - 1 + bob)
 }

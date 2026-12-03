@@ -62,6 +62,15 @@ export interface Layout {
  */
 export type SessionStatus = 'working' | 'waiting' | 'done' | 'failed' | 'interrupted'
 
+/** Kind of background work, as Orca reports it */
+export type BackgroundKind = 'command' | 'agent' | 'workflow' | 'monitor' | 'unknown'
+
+/** Background work an agent started (a shell command, a subagent, ...) that is still running */
+export interface BackgroundTask {
+  kind: BackgroundKind
+  description: string
+}
+
 export interface SessionInfo {
   id: string
   /** claude, codex, antigravity, ... */
@@ -87,6 +96,10 @@ export interface SessionInfo {
   toolInput: string | null
   /** When the current status started (epoch ms) */
   since: number
+  /** Working, but only on background work: the agent's turn is over and it waits for that work to finish */
+  monitoring: boolean
+  /** Background work still running */
+  background: BackgroundTask[]
 }
 
 /** Renderer → main: the hovered character. x is the scene coordinate of its center */

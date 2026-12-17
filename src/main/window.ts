@@ -31,6 +31,10 @@ function computeBounds(settings: Settings): Rectangle {
 
 function layoutOf(settings: Settings, bounds: Rectangle): Layout {
   return {
+    theme: settings.theme,
+    backgroundOpacity: settings.backgroundOpacity,
+    fadeBackground: settings.fadeBackground,
+    clickThroughAll: settings.clickThroughAll,
     scale: settings.scale,
     sceneWidth: bounds.width / settings.scale,
     sceneHeight: sceneHeight(settings.workLabels),
@@ -88,6 +92,7 @@ export function applyLayout(): void {
   if (!win) return
   const settings = getSettings()
   const bounds = computeBounds(settings)
+  if (settings.clickThroughAll) win.setIgnoreMouseEvents(true, { forward: true })
   win.setBounds(bounds)
   win.webContents.send('layout', layoutOf(settings, bounds))
   if (settings.visible && !win.isVisible()) win.showInactive()
@@ -101,7 +106,7 @@ export function registerWindowIpc(onResized: () => void): void {
     return layoutOf(settings, computeBounds(settings))
   })
   ipcMain.on('set-interactive', (_event, interactive: boolean) => {
-    win?.setIgnoreMouseEvents(!interactive, { forward: true })
+    win?.setIgnoreMouseEvents(!interactive || getSettings().clickThroughAll, { forward: true })
   })
 
   // Dragging a strip edge changes its width. The cursor position is read in the main process, in window coordinates

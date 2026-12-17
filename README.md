@@ -2,7 +2,7 @@
 
 **English** | [한국어](README.ko.md)
 
-![Taskbar Office](docs/images/screenshot.png)
+![Taskbar Office in Sunshine Loft with 80% background opacity and a faded top](docs/images/screenshot.png)
 
 A pixel-art office that lives just above your Windows taskbar. Every [Orca](https://orca.dev) agent session is a little worker: they sit at a desk while working, wave when they need you, and wait with a green check until you look at the result. Then they head to the lounge for coffee.
 
@@ -10,6 +10,10 @@ A pixel-art office that lives just above your Windows taskbar. Every [Orca](http
 
 ## Features
 
+- **Office theme** in the tray menu switches between Sunshine Loft (default), Rooftop Garden, Midnight Lab and Classic. The selection persists across restarts.
+- **Background opacity** adjusts scenery in 10% steps from 0% to 100% (default 80%). Classic stays transparent.
+- **Fade background at top** is on by default. The scenery blends into the desktop at the top and retains the selected opacity at the bottom.
+- **Pass all clicks through** lets you click the window underneath even over characters and resize grips. Turn it off in the tray menu to interact with characters again.
 - **Glanceable**: a thin, always-on-top strip above the taskbar. Empty space is click-through.
 - **One character per session**: working, waiting for you, done, failed and interrupted each look different.
 - **Results wait for you**: a finished character stays at its desk with its mark until you click it or read the session in Orca.

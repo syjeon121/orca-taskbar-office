@@ -1,4 +1,5 @@
 import { addOutline, makeSurface, shade, type Surface } from './pixel'
+import { drawThemeScreens, renderTheme } from './theme-art'
 import {
   CHAR_H,
   CHAR_W,
@@ -251,6 +252,11 @@ function drawLounge(ctx: Ctx, g: Geometry): void {
 
   for (const x of g.plants) drawPlant(ctx, x, f)
 
+  drawGym(ctx, g)
+}
+
+function drawGym(ctx: Ctx, g: Geometry): void {
+  const f = g.floorY
   if (g.gym) {
     // Treadmill: belt, front post with console, handrail
     const t = g.gym.treadmillX
@@ -287,6 +293,11 @@ export interface SceneArt {
 
 /** Draws static furniture into two layers and outlines it. Call again only when the layout changes */
 export function renderSceneArt(g: Geometry): SceneArt {
+  if (g.theme !== 'classic') {
+    const art = renderTheme(g)
+    drawGym(art.back.ctx, g)
+    return art
+  }
   const back = makeSurface(g.w, g.h)
   drawDoor(back.ctx, g)
   drawLounge(back.ctx, g)
@@ -308,12 +319,14 @@ export function drawBackEffects(ctx: Ctx, g: Geometry, now: number): void {
     rect(ctx, 'rgba(255,226,130,0.12)', x - 2, f - 21, 9, 6)
   }
 
-  const c = g.counterX
-  rect(ctx, Math.floor(now / 800) % 2 ? '#ff6b5a' : '#a83c32', c + 3, f - 16, 1, 1)
-  // Steam rises above the machine in alternating puffs
-  const puff = Math.floor(now / 350) % 4
-  rect(ctx, 'rgba(255,255,255,0.55)', c + 4 + (puff % 2), f - 19 - puff, 1, 1)
-  rect(ctx, 'rgba(255,255,255,0.35)', c + 6 - (puff % 2), f - 18 - ((puff + 2) % 4), 1, 1)
+  if (g.coffeeSpots.length) {
+    const c = g.counterX + (g.theme === 'classic' ? 0 : 2)
+    rect(ctx, Math.floor(now / 800) % 2 ? '#ff6b5a' : '#a83c32', c + 3, f - 16, 1, 1)
+    // Steam rises above the machine in alternating puffs
+    const puff = Math.floor(now / 350) % 4
+    rect(ctx, 'rgba(255,255,255,0.55)', c + 4 + (puff % 2), f - 19 - puff, 1, 1)
+    rect(ctx, 'rgba(255,255,255,0.35)', c + 6 - (puff % 2), f - 18 - ((puff + 2) % 4), 1, 1)
+  }
 
   if (g.gym) {
     const t = g.gym.treadmillX
@@ -325,6 +338,7 @@ export function drawBackEffects(ctx: Ctx, g: Geometry, now: number): void {
 
 /** Animated parts in front: lit screens at occupied, working desks */
 export function drawFrontEffects(ctx: Ctx, g: Geometry, lit: (station: number) => boolean, now: number): void {
+  if (g.theme !== 'classic') return drawThemeScreens(ctx, g, lit, now)
   const top = g.floorY - CHAR_H
   const screen = (x: number, y: number): void => {
     rect(ctx, SCREEN_ON, x, y, 6, 4)

@@ -1,4 +1,4 @@
-import type { Layout, OfficeApi } from '../shared/types'
+import { DEFAULT_APPEARANCE, type Layout, type OfficeApi } from '../shared/types'
 import { drawLabels } from './labels'
 import { Office } from './office'
 import { computeGeometry } from './scene'
@@ -18,8 +18,13 @@ const labelCtx = labelCanvas.getContext('2d')!
 
 /** Width (CSS pixels) of the resize handle at each end of the strip */
 const EDGE_ZONE = 8
+/** Height of the visible grip in scene pixels */
+const GRIP_HEIGHT = 16
 
-let layout: Layout = { scale: 4, sceneWidth: 480, sceneHeight: 48, labelLane: 13 }
+let layout: Layout = {
+  scale: 4, sceneWidth: 480, sceneHeight: 48, labelLane: 13,
+  ...DEFAULT_APPEARANCE, clickThroughAll: false,
+}
 const office = new Office(computeGeometry(layout))
 
 function setLayout(next: Layout): void {
@@ -27,6 +32,8 @@ function setLayout(next: Layout): void {
   canvas.width = next.sceneWidth
   canvas.height = next.sceneHeight
   office.setGeometry(computeGeometry(next))
+  if (next.clickThroughAll) draggingEdge = null
+  refreshHover()
   labelKey = ''
 }
 
@@ -55,16 +62,19 @@ let hoveredEdge: Edge | null = null
 let draggingEdge: Edge | null = null
 let interactive = false
 
-function edgeAt(x: number): Edge | null {
+function edgeAt(x: number, y: number): Edge | null {
+  // The empty area above a resize grip belongs to the window behind the office.
+  if (y < window.innerHeight - GRIP_HEIGHT * layout.scale || y >= window.innerHeight || x < 0 || x >= window.innerWidth) return null
   if (x < EDGE_ZONE) return 'left'
   if (x >= window.innerWidth - EDGE_ZONE) return 'right'
   return null
 }
 
 function refreshHover(): void {
-  const id = cursor && !draggingEdge ? office.hitTest(cursor.x / layout.scale, cursor.y / layout.scale) : null
+  const pointer = layout.clickThroughAll ? null : cursor
+  const id = pointer && !draggingEdge ? office.hitTest(pointer.x / layout.scale, pointer.y / layout.scale) : null
   // A character standing at an edge takes priority over the handle
-  hoveredEdge = cursor && !id ? edgeAt(cursor.x) : null
+  hoveredEdge = pointer && !id ? edgeAt(pointer.x, pointer.y) : null
 
   if (id !== office.hoveredId) {
     office.setHovered(id)
@@ -82,14 +92,18 @@ function refreshHover(): void {
 
 window.addEventListener('mousemove', (event) => {
   cursor = { x: event.clientX, y: event.clientY }
+  refreshHover()
 })
 document.addEventListener('mouseleave', () => {
-  if (!draggingEdge) cursor = null
+  if (!draggingEdge) {
+    cursor = null
+    refreshHover()
+  }
 })
 
 canvas.addEventListener('pointerdown', (event) => {
-  if (event.button !== 0) return
-  const edge = office.hoveredId ? null : edgeAt(event.clientX)
+  if (event.button !== 0 || layout.clickThroughAll) return
+  const edge = office.hoveredId ? null : edgeAt(event.clientX, event.clientY)
   if (!edge) return
   draggingEdge = edge
   // Keep receiving events until the drag ends, even if the cursor leaves the window
@@ -107,7 +121,7 @@ canvas.addEventListener('pointerup', endDrag)
 canvas.addEventListener('pointercancel', endDrag)
 
 window.addEventListener('click', () => {
-  if (!office.hoveredId) return
+  if (!office.hoveredId || layout.clickThroughAll) return
   // A click counts as acknowledging the result and clears the mark
   office.acknowledge(office.hoveredId)
   window.office.characterClicked(office.hoveredId)
@@ -119,7 +133,7 @@ function drawEdgeGrip(): void {
   if (!edge) return
   const x = edge === 'left' ? 0 : layout.sceneWidth - 2
   ctx.fillStyle = '#ffe066'
-  ctx.fillRect(x, layout.sceneHeight - 16, 2, 16)
+  ctx.fillRect(x, layout.sceneHeight - GRIP_HEIGHT, 2, GRIP_HEIGHT)
   ctx.fillStyle = '#8a6a10'
   for (let y = layout.sceneHeight - 12; y < layout.sceneHeight - 3; y += 3) ctx.fillRect(x, y, 2, 1)
 }

@@ -2,6 +2,8 @@
 
 ## The scene
 
+The diagram shows Classic. In **Office theme**, choose Sunshine Loft for a shared table and coffee bar, Rooftop Garden for outdoor seating, or Midnight Lab for a dual-monitor desk and neon arcade. These open layouts mix work and rest areas. Characters enter and leave at the left edge. Narrow strips keep fewer furnishings, with extra standing positions for busy sessions.
+
 ```
 | shared table  whiteboard  beanbag  standing desk  desk |door| coffee  chat table  sofa  plant  gym |
 |            office (working sessions)                   |    |        lounge (resting sessions)    |
@@ -10,7 +12,7 @@
 - **Looks** (skin, hair, clothes, hats, beards) are generated per session. The same session always looks the same. The agent type is shown by the badge color in the tooltip.
 - **Result marks stay until acknowledged.** Clicking the character or reading the session in Orca clears the mark, and the character then walks to the lounge.
 - **Finished but unread sessions** never go home.
-- **Finished sessions** leave through the door after the go-home time. New sessions arrive through the door.
+- **Finished sessions** leave after the go-home time. In Classic, characters arrive and leave through the door.
 - Tool icons: terminal, edit, read, search, web and agent.
 - **Background work**: every running background task gets a helper drone hovering behind its character, up to three per character. The color tells the kind: gray for commands, orange for subagents, purple for workflows, teal for monitors. Hover the character for the full list. When the agent's turn has ended and only background work is left, the character stays at the desk sipping coffee under an hourglass instead of typing; the label shows its last reply.
 - **Work labels**: a lane at the top of the strip shows what each working character is doing. It shows the first line of what the agent last said (in whatever language the agent writes), cut short with `…` when it doesn't fit. Characters waiting for you, or done, failed or interrupted with the result not yet checked, keep a label with the first line of their last reply, led by a dot in the color of their mark; it goes away together with the mark. Until the agent says something in the current turn, it shows the tool instead: the file name for edits and reads, the first words of a command (wrappers like `cd dir &&` or `bash -lc` are skipped), the host for web fetches. With no tool running, the conversation title is shown. When characters stand too close for every label, the most recently started work keeps its label; hover a character to bring its label back. The labels come from the agent's messages and Orca's tool input, so they can show commands and paths: turn them off in the tray menu before sharing your screen if that matters.
@@ -25,7 +27,7 @@
 | Left-click the tray icon | Show/hide the strip |
 | Right-click the tray icon | Menu |
 
-Only characters and the 8 px resize handles at each end take clicks. Everything else passes through to the windows behind.
+By default, only characters and the 8 px resize handles at the bottom corners take clicks. Everything else passes through to the windows behind, regardless of opacity. Enable **Pass all clicks through** to use the entire strip as a display only. The tray menu stays accessible.
 
 Clicking opens the workspace, not the session tab: Orca has no CLI command to open a chat tab, so pick the tab yourself if the workspace has several sessions.
 
@@ -34,6 +36,10 @@ Clicking opens the workspace, not the session tab: Orca has no CLI command to op
 | Item | Description |
 |---|---|
 | Show office | Toggle the strip |
+| Office theme | Sunshine Loft (default), Rooftop Garden, Midnight Lab or Classic. Changes apply immediately and survive restart |
+| Background opacity | Shared by the three new themes. From 0% (transparent) to 100% (opaque) in 10% steps. Defaults to 80%. A previously hidden background stays at 0%. Classic is always transparent |
+| Fade background at top | On by default. Scenery fades smoothly from the selected opacity near the floor to transparent at the top. Turn off for uniform opacity. Unavailable for Classic and at 0% opacity |
+| Pass all clicks through | Disable character hover, workspace clicks and resize grips until switched off in the tray |
 | Size | Pixel scale 2x to 6x. Strip height is 48 px × scale with work labels, 35 px × scale without |
 | Width | Full, 3/4, half, 1/3 |
 | Position | Left, center, right, or custom (set by dragging the ends) |

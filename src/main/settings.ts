@@ -2,9 +2,14 @@ import { app } from 'electron'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { LANGUAGES, type Language } from '../shared/i18n'
-import { MAX_SCALE, MIN_SCALE, MIN_WIDTH_FRACTION, type Align, type Settings } from '../shared/types'
+import {
+  BACKGROUND_OPACITIES, DEFAULT_APPEARANCE, MAX_SCALE, MIN_SCALE, MIN_WIDTH_FRACTION, THEMES,
+  type Align, type Settings,
+} from '../shared/types'
 
 const DEFAULTS: Settings = {
+  ...DEFAULT_APPEARANCE,
+  clickThroughAll: false,
   scale: 4,
   widthFraction: 1,
   align: 'center',
@@ -38,6 +43,12 @@ function numberIn(value: unknown, min: number, max: number, fallback: number): n
 function sanitize(raw: unknown): Settings {
   const r = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>
   return {
+    theme: THEMES.find((theme) => theme === r.theme) ?? DEFAULTS.theme,
+    // Preserve an explicitly hidden backdrop from pre-release settings.
+    backgroundOpacity: BACKGROUND_OPACITIES.find((value) => value === r.backgroundOpacity)
+      ?? (r.backdrop === false ? 0 : DEFAULTS.backgroundOpacity),
+    fadeBackground: typeof r.fadeBackground === 'boolean' ? r.fadeBackground : DEFAULTS.fadeBackground,
+    clickThroughAll: r.clickThroughAll === true,
     scale: Number.isInteger(r.scale) ? Math.min(MAX_SCALE, Math.max(MIN_SCALE, r.scale as number)) : DEFAULTS.scale,
     widthFraction: numberIn(r.widthFraction, MIN_WIDTH_FRACTION, 1, DEFAULTS.widthFraction),
     align: ALIGNS.includes(r.align as Align) ? (r.align as Align) : DEFAULTS.align,

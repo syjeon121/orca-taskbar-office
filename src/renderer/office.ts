@@ -1,5 +1,5 @@
 import type { SessionInfo, SessionStatus } from '../shared/types'
-import { CHAR_H, CHAR_W, COFFEE_SLOTS, TABLE_SIDE_OFFSET, TREADMILL_H, type Geometry } from './scene'
+import { CHAR_H, CHAR_W, TABLE_SIDE_OFFSET, TREADMILL_H, type Geometry } from './scene'
 import { drawBackEffects, drawFloor, drawFrontEffects, drawShadow, renderSceneArt, type SceneArt } from './scene-art'
 import { narration, workLabel, type LabelAnchor } from './labels'
 import { drawBubble, drawCharacterOutlined, drawHelper, lookFor, MAX_HELPERS, toolKind, type BubbleKind, type Look, type Pose } from './sprites'
@@ -93,12 +93,22 @@ export class Office {
   }
 
   setGeometry(geometry: Geometry): void {
+    const rearranged = geometry.theme !== this.g.theme || geometry.w !== this.g.w
     this.g = geometry
     this.art = renderSceneArt(geometry)
-    // A new window width changes the furniture. Release spots that no longer exist so they get picked again
+    if (!rearranged) return
+    // Release obsolete reservations together before assigning the new seats.
     for (const c of this.chars) {
-      if (c.work && !this.exists(c.work)) c.work = null
+      if (c.work && (!this.exists(c.work) || c.work.kind === 'overflow')) c.work = null
+    }
+    for (const c of this.chars) {
+      if ((c.place.kind === 'overflow' || c.place.kind === 'desk') && !c.work) {
+        c.work = this.allocateWork(c)
+        c.place = c.work
+      }
       if (!this.exists(c.place)) this.go(c, { kind: 'wander', frac: Math.random() })
+      if (c.arrived && c.place.kind === 'desk') c.facing = geometry.stations[c.place.i].facing ?? 1
+      c.x = Math.min(c.x, Math.max(0, geometry.w - CHAR_W))
       if (c.arrived) c.x = this.placeX(c.place)
     }
   }
@@ -179,6 +189,8 @@ export class Office {
     switch (place.kind) {
       case 'desk':
         return place.i < g.stations.length
+      case 'coffee':
+        return place.slot < g.coffeeSpots.length
       case 'sofa':
         return place.sofa < g.sofas.length
       case 'table':
@@ -197,11 +209,12 @@ export class Office {
       case 'desk':
         return g.stations[place.i]?.x ?? 4
       case 'overflow':
+        if (g.theme !== 'classic') return g.overflow[place.i] ?? 2 + ((place.i * 11) % Math.max(1, g.w - 11))
         return Math.max(4, g.doorX - 14 - place.i * 10)
       case 'wander':
         return Math.round(g.wanderStart + place.frac * (g.wanderEnd - g.wanderStart))
       case 'coffee':
-        return g.counterX + 18 + place.slot * 10
+        return g.coffeeSpots[place.slot]
       case 'sofa':
         return (g.sofas[place.sofa] ?? g.wanderStart) + 2 + place.seat * 10
       case 'table':
@@ -240,7 +253,7 @@ export class Office {
     const roll = Math.random()
 
     if (roll < 0.18) {
-      for (let slot = 0; slot < COFFEE_SLOTS; slot++) {
+      for (let slot = 0; slot < g.coffeeSpots.length; slot++) {
         const p: Place = { kind: 'coffee', slot }
         if (free(p)) return p
       }
@@ -270,7 +283,8 @@ export class Office {
     }
 
     // Wander to whichever of a few candidates overlaps least with other characters and chat table spots
-    const occupied = others.filter((o) => LOUNGE_KINDS.includes(o.place.kind)).map((o) => this.placeX(o.place))
+    const occupied = others.filter((o) => g.theme !== 'classic' || LOUNGE_KINDS.includes(o.place.kind)).map((o) => this.placeX(o.place))
+    if (g.theme !== 'classic') occupied.push(...g.stations.map((s) => s.x))
     for (const x of g.tables) occupied.push(x, x + TABLE_SIDE_OFFSET)
     let best: Place = { kind: 'wander', frac: Math.random() }
     let bestGap = -1
@@ -313,6 +327,8 @@ export class Office {
     c.arrived = true
     switch (c.place.kind) {
       case 'desk':
+        c.facing = this.g.stations[c.place.i].facing ?? 1
+        break
       case 'overflow':
       case 'sofa':
       case 'treadmill':
@@ -511,7 +527,7 @@ export class Office {
   draw(ctx: CanvasRenderingContext2D, now: number): void {
     const g = this.g
     ctx.clearRect(0, 0, g.w, g.h)
-    drawFloor(ctx, g)
+    if (g.theme === 'classic') drawFloor(ctx, g)
     ctx.drawImage(this.art.back.canvas, 0, 0)
     drawBackEffects(ctx, g, now)
 

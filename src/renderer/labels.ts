@@ -133,14 +133,14 @@ export function drawLabels(ctx: CanvasRenderingContext2D, anchors: LabelAnchor[]
 
   const sorted = kept.sort((a, b) => a.cx - b.cx)
   sorted.forEach((a, i) => {
-    // Each label may use up to the distance to its nearest neighbour, so neighbours never overlap
-    let room = MAX_WIDTH
-    if (i > 0) room = Math.min(room, a.cx - sorted[i - 1].cx - GAP)
-    if (i < sorted.length - 1) room = Math.min(room, sorted[i + 1].cx - a.cx - GAP)
+    // Bound each label by the midpoints to its neighbours, even when clamped against a strip edge.
+    const left = i === 0 ? 0 : Math.ceil(((sorted[i - 1].cx + a.cx + GAP) * s) / 2)
+    const right = i === sorted.length - 1 ? layout.sceneWidth * s : Math.floor(((a.cx + sorted[i + 1].cx - GAP) * s) / 2)
+    const room = Math.min(MAX_WIDTH * s, right - left)
     const lead = a.mark ? dotSpace : 0
-    const text = fit(ctx, a.text, room * s - padX * 2 - lead)
+    const text = fit(ctx, a.text, room - padX * 2 - lead)
     const w = Math.ceil(ctx.measureText(text).width) + padX * 2 + lead
-    const x = Math.max(0, Math.min(layout.sceneWidth * s - w, Math.round(a.cx * s - w / 2)))
+    const x = Math.max(left, Math.min(right - w, Math.round(a.cx * s - w / 2)))
     const hovered = a.id === hoveredId
 
     ctx.fillStyle = 'rgba(30, 26, 40, 0.88)'

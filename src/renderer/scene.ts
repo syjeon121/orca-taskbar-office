@@ -1,4 +1,5 @@
-import type { Layout } from '../shared/types'
+import type { Appearance, Layout } from '../shared/types'
+import { themedGeometry, type Zone } from './theme-layout'
 
 // Scene layout: works out what goes where. Drawing lives in scene-art.ts. All coordinates are unscaled scene pixels.
 
@@ -15,6 +16,7 @@ export type StationKind = 'desk' | 'standing' | 'table' | 'beanbag'
 
 export interface Station {
   kind: StationKind
+  facing?: 1 | -1
   /** Left x of the character working at this spot */
   x: number
 }
@@ -88,7 +90,10 @@ function layoutOffice(doorX: number): { pieces: Piece[]; stations: Station[] } {
 export const COUNTER_W = 16
 export const SOFA_W = 24
 
-export interface Geometry {
+export interface Geometry extends Appearance {
+  zones: Zone[]
+  coffeeSpots: number[]
+  overflow: number[]
   w: number
   h: number
   floorY: number
@@ -136,6 +141,7 @@ export const TREADMILL_H = 2
 const LOUNGE_PATTERN = ['table', 'sofa', 'plant', 'table', 'sofa', 'plant'] as const
 
 export function computeGeometry(layout: Layout): Geometry {
+  if (layout.theme !== 'classic') return themedGeometry(layout, layout.theme)
   const w = layout.sceneWidth
   const h = layout.sceneHeight
   const doorX = Math.floor(w * 0.6)
@@ -172,6 +178,12 @@ export function computeGeometry(layout: Layout): Geometry {
   }
 
   return {
+    theme: layout.theme,
+    backgroundOpacity: 0,
+    fadeBackground: false,
+    zones: [],
+    coffeeSpots: Array.from({ length: COFFEE_SLOTS }, (_, slot) => counterX + 18 + slot * COFFEE_SLOT_W),
+    overflow: [],
     w,
     h,
     floorY: h - FLOOR_H,

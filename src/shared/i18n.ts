@@ -1,6 +1,6 @@
 // UI strings for every supported language. English is the default.
 
-import type { BackgroundKind } from './types'
+import type { BackgroundKind, Theme } from './types'
 
 export type Language = 'en' | 'ko'
 
@@ -12,6 +12,13 @@ export const LANGUAGES: { value: Language; label: string }[] = [
 export interface Strings {
   // Tray menu
   showOffice: string
+  theme: string
+  themes: Record<Theme, string>
+  backgroundOpacity: string
+  fadeBackground: string
+  transparent: string
+  opaque: string
+  clickThroughAll: string
   size: string
   scaleOption: (scale: number, height: number) => string
   width: string
@@ -72,6 +79,13 @@ function hoursOrDays(minutes: number, h: string, d: string): string {
 
 const en: Strings = {
   showOffice: 'Show office',
+  theme: 'Office theme',
+  themes: { classic: 'Classic', loft: 'Sunshine Loft', rooftop: 'Rooftop Garden', midnight: 'Midnight Lab' },
+  backgroundOpacity: 'Background opacity',
+  fadeBackground: 'Fade background at top',
+  transparent: 'Transparent',
+  opaque: 'Opaque',
+  clickThroughAll: 'Pass all clicks through',
   size: 'Size',
   scaleOption: (s, h) => `${s}x (${h}px tall)`,
   width: 'Width',
@@ -132,6 +146,13 @@ const en: Strings = {
 
 const ko: Strings = {
   showOffice: '오피스 보이기',
+  theme: '오피스 테마',
+  themes: { classic: '클래식', loft: '선샤인 로프트', rooftop: '루프톱 가든', midnight: '미드나이트 랩' },
+  backgroundOpacity: '배경 불투명도',
+  fadeBackground: '배경 위쪽을 점점 투명하게',
+  transparent: '완전 투명',
+  opaque: '완전 불투명',
+  clickThroughAll: '모든 클릭을 뒤 창으로 전달',
   size: '크기',
   scaleOption: (s, h) => `${s}배 (높이 ${h}px)`,
   width: '폭',

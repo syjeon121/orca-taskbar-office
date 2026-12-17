@@ -13,13 +13,34 @@ export function sceneHeight(workLabels: boolean): number {
 export const MIN_SCALE = 2
 export const MAX_SCALE = 6
 
+export const THEMES = ['classic', 'loft', 'rooftop', 'midnight'] as const
+export type Theme = (typeof THEMES)[number]
+export const BACKGROUND_OPACITIES = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100] as const
+export type BackgroundOpacity = (typeof BACKGROUND_OPACITIES)[number]
+
+export interface Appearance {
+  theme: Theme
+  /** Percentage of the scenery visible behind the furniture. Classic is always transparent. */
+  backgroundOpacity: BackgroundOpacity
+  /** Blend the top of the scenery into the desktop without fading foreground sprites. */
+  fadeBackground: boolean
+}
+
+export const DEFAULT_APPEARANCE: Readonly<Appearance> = {
+  theme: 'loft',
+  backgroundOpacity: 80,
+  fadeBackground: true,
+}
+
 /** custom is a position set by dragging the strip edges (uses leftFraction) */
 export type Align = 'left' | 'center' | 'right' | 'custom'
 
 /** Minimum width reachable by dragging (fraction of the work area width) */
 export const MIN_WIDTH_FRACTION = 0.2
 
-export interface Settings {
+export interface Settings extends Appearance {
+  /** Ignore clicks even over characters and resize grips. */
+  clickThroughAll: boolean
   /** Pixel scale factor (integer) */
   scale: number
   /** Strip width as a fraction of the monitor work area (0-1) */
@@ -45,7 +66,8 @@ export interface Settings {
 }
 
 /** Main → renderer: scene size for the current window size */
-export interface Layout {
+export interface Layout extends Appearance {
+  clickThroughAll: boolean
   scale: number
   /** Scene width in unscaled pixels */
   sceneWidth: number

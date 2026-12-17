@@ -1,6 +1,6 @@
 import { app, Menu, screen, Tray, type MenuItemConstructorOptions } from 'electron'
 import { LANGUAGES, strings, type Strings } from '../shared/i18n'
-import { MAX_SCALE, MIN_SCALE, sceneHeight, type Align, type Settings } from '../shared/types'
+import { BACKGROUND_OPACITIES, MAX_SCALE, MIN_SCALE, THEMES, sceneHeight, type Align, type Settings } from '../shared/types'
 import { demo } from './demo'
 import { createTrayIcon } from './icon'
 import { getEnvironments } from './orca-poller'
@@ -84,6 +84,39 @@ export function refreshTrayMenu(): void {
     Menu.buildFromTemplate([
       { label: t.showOffice, type: 'checkbox', checked: settings.visible, click: (item) => change({ visible: item.checked }) },
       { type: 'separator' },
+      {
+        label: t.theme,
+        submenu: THEMES.map((theme) => ({
+          label: t.themes[theme],
+          type: 'radio',
+          checked: settings.theme === theme,
+          click: () => change({ theme }),
+        })),
+      },
+      {
+        label: `${t.backgroundOpacity} (${settings.theme === 'classic' ? 0 : settings.backgroundOpacity}%)`,
+        enabled: settings.theme !== 'classic',
+        submenu: BACKGROUND_OPACITIES.map((backgroundOpacity) => ({
+          label: backgroundOpacity === 0 ? `0% · ${t.transparent}` :
+            backgroundOpacity === 100 ? `100% · ${t.opaque}` : `${backgroundOpacity}%`,
+          type: 'radio',
+          checked: settings.backgroundOpacity === backgroundOpacity,
+          click: () => change({ backgroundOpacity }),
+        })),
+      },
+      {
+        label: t.fadeBackground,
+        type: 'checkbox',
+        enabled: settings.theme !== 'classic' && settings.backgroundOpacity > 0,
+        checked: settings.theme !== 'classic' && settings.fadeBackground,
+        click: (item) => change({ fadeBackground: item.checked }),
+      },
+      {
+        label: t.clickThroughAll,
+        type: 'checkbox',
+        checked: settings.clickThroughAll,
+        click: (item) => change({ clickThroughAll: item.checked }),
+      },
       { label: t.size, submenu: scales },
       {
         label: t.width,

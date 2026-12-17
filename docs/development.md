@@ -3,6 +3,7 @@
 ```powershell
 npm install
 npm run typecheck   # type check
+node --test tests/theme-layout.test.mjs  # responsive theme layouts (Node 24)
 npm run build       # build into dist/
 npm start           # build and run
 npm run dist        # build the installer into release/
@@ -34,6 +35,8 @@ src/
    ├─ office.ts            character state, movement and draw order
    ├─ scene.ts             furniture layout
    ├─ scene-art.ts         furniture and floor drawing
+   ├─ theme-layout.ts      responsive seating and furniture for open layouts
+   ├─ theme-art.ts         themed backgrounds, furniture and screen effects
    ├─ sprites.ts           characters and speech bubbles
    ├─ labels.ts            work labels (sharp text layer over the scene)
    ├─ pixel.ts             outlines and color helpers
@@ -42,7 +45,7 @@ assets/icon-pixels.json  icon pixel data
 scripts/make-icon.mjs    generates the installer icon
 ```
 
-Furniture order is set by `OFFICE_PATTERN` (office) and `LOUNGE_PATTERN` (lounge) in `scene.ts`.
+Classic uses `OFFICE_PATTERN` and `LOUNGE_PATTERN` in `scene.ts`. The other themes use `plans` in `theme-layout.ts`. The array order determines placement from left to right. Lower numbers get space first on narrow strips.
 
 ## Orca data
 

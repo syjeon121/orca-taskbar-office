@@ -1,5 +1,5 @@
 import { DEFAULT_APPEARANCE, type Layout, type OfficeApi } from '../shared/types'
-import { drawLabels } from './labels'
+import { drawLabels, type LabelBox } from './labels'
 import { Office } from './office'
 import { computeGeometry } from './scene'
 
@@ -39,6 +39,7 @@ function setLayout(next: Layout): void {
 
 /** What the label layer last drew. Labels are redrawn only when this changes */
 let labelKey = ''
+let labelBoxes: LabelBox[] = []
 
 function drawLabelLayer(): void {
   const anchors = layout.labelLane > 0 ? office.labelAnchors() : []
@@ -53,7 +54,7 @@ function drawLabelLayer(): void {
   labelCanvas.height = Math.round(cssH * dpr)
   labelCtx.setTransform(dpr, 0, 0, dpr, 0, 0)
   labelCtx.clearRect(0, 0, cssW, cssH)
-  if (anchors.length > 0) drawLabels(labelCtx, anchors, layout, office.hoveredId)
+  labelBoxes = anchors.length > 0 ? drawLabels(labelCtx, anchors, layout, office.hoveredId) : []
 }
 
 // Characters move, so re-test the hover every frame even if the cursor is still
@@ -70,9 +71,16 @@ function edgeAt(x: number, y: number): Edge | null {
   return null
 }
 
+/** The character under a point: its body, its bubble or its work label */
+function characterAt(x: number, y: number): string | null {
+  const id = office.hitTest(x / layout.scale, y / layout.scale, performance.now())
+  if (id) return id
+  return labelBoxes.find((b) => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h)?.id ?? null
+}
+
 function refreshHover(): void {
   const pointer = layout.clickThroughAll ? null : cursor
-  const id = pointer && !draggingEdge ? office.hitTest(pointer.x / layout.scale, pointer.y / layout.scale) : null
+  const id = pointer && !draggingEdge ? characterAt(pointer.x, pointer.y) : null
   // A character standing at an edge takes priority over the handle
   hoveredEdge = pointer && !id ? edgeAt(pointer.x, pointer.y) : null
 
@@ -82,7 +90,7 @@ function refreshHover(): void {
     window.office.hover(id && x !== null ? { id, x, scale: layout.scale } : null)
   }
   document.body.style.cursor = draggingEdge || hoveredEdge ? 'ew-resize' : id ? 'pointer' : 'default'
-  // Accept clicks only over characters or handles; let everything else through to the windows behind
+  // Accept clicks only over characters (with their bubbles and labels) or handles; let everything else through to the windows behind
   const wanted = id !== null || hoveredEdge !== null || draggingEdge !== null
   if (wanted !== interactive) {
     interactive = wanted

@@ -409,9 +409,19 @@ const ICONS: Record<Exclude<BubbleKind, 'dots'>, { color: string; rows: string[]
 }
 
 /** Speech bubble above a character. (x, headTop) is the character's left edge and top of the head */
+/** Top-left corner of the bubble over a character at x */
+function bubbleOrigin(x: number, headTop: number, sceneWidth: number): { bx: number; by: number } {
+  return { bx: Math.max(0, Math.min(sceneWidth - BUBBLE_W, x - 1)), by: Math.max(0, headTop - BUBBLE_H - 2) }
+}
+
+/** Whether a scene point is on the bubble, its tail included */
+export function inBubble(px: number, py: number, x: number, headTop: number, sceneWidth: number): boolean {
+  const { bx, by } = bubbleOrigin(x, headTop, sceneWidth)
+  return px >= bx && px < bx + BUBBLE_W && py >= by && py < headTop
+}
+
 export function drawBubble(ctx: Ctx, x: number, headTop: number, kind: BubbleKind, sceneWidth: number, now: number): void {
-  const bx = Math.max(0, Math.min(sceneWidth - BUBBLE_W, x - 1))
-  const by = Math.max(0, headTop - BUBBLE_H - 2)
+  const { bx, by } = bubbleOrigin(x, headTop, sceneWidth)
   const tailX = Math.max(bx + 2, Math.min(bx + BUBBLE_W - 4, x + 3))
   const icon = kind === 'dots' ? null : ICONS[kind]
   const outline = icon?.border ?? '#2a2a33'

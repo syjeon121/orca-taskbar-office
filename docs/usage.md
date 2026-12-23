@@ -22,12 +22,12 @@ The diagram shows Classic. In **Office theme**, choose Sunshine Loft for a share
 | Action | Result |
 |---|---|
 | Hover a character | Yellow outline and a tooltip with workspace, conversation title, status and last reply |
-| Click a character | Brings Orca to the front, opens the session's workspace and clears the result mark |
+| Click a character, its bubble or its label | Brings Orca to the front, opens the session's workspace and clears the result mark |
 | Drag the left/right end of the strip | Resizes the strip. Saved on release |
 | Left-click the tray icon | Show/hide the strip |
 | Right-click the tray icon | Menu |
 
-By default, only characters and the 8 px resize handles at the bottom corners take clicks. Everything else passes through to the windows behind, regardless of opacity. Enable **Pass all clicks through** to use the entire strip as a display only. The tray menu stays accessible.
+By default, only characters (with their bubbles and labels) and the 8 px resize handles at the bottom corners take clicks. Everything else passes through to the windows behind, regardless of opacity. Enable **Pass all clicks through** to use the entire strip as a display only. The tray menu stays accessible.
 
 Clicking opens the workspace, not the session tab: Orca has no CLI command to open a chat tab, so pick the tab yourself if the workspace has several sessions.
 

@@ -1,6 +1,7 @@
 import { BrowserWindow, ipcMain, screen } from 'electron'
 import { join } from 'node:path'
 import type { HoverTarget, TooltipData } from '../shared/types'
+import { keepOnTop } from './keep-on-top'
 import { findSession, onSessionsChanged } from './session-hub'
 import { getSettings } from './settings'
 import { getStripBounds } from './window'
@@ -35,6 +36,7 @@ export function createTooltip(): void {
     },
   })
   tip.setAlwaysOnTop(true, 'screen-saver')
+  keepOnTop(tip)
   tip.setIgnoreMouseEvents(true)
   tip.loadFile(join(__dirname, 'tooltip.html'))
   tip.on('closed', () => {

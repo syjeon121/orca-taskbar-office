@@ -3,7 +3,7 @@
 ```powershell
 npm install
 npm run typecheck   # type check
-node --test tests/theme-layout.test.mjs  # responsive theme layouts (Node 24)
+node --test tests/*.test.mjs  # theme layouts and the Orca poller (Node 24)
 npm run build       # build into dist/
 npm start           # build and run
 npm run dist        # build the installer into release/
@@ -18,6 +18,7 @@ src/
 ├─ main/                 Electron main process
 │  ├─ main.ts              entry point
 │  ├─ window.ts            strip window: placement, click-through, drag resize
+│  ├─ keep-on-top.ts       raises the windows again when Windows drops them below ordinary ones
 │  ├─ tooltip.ts           tooltip window
 │  ├─ tray.ts              tray icon and menu
 │  ├─ settings.ts          load/save settings

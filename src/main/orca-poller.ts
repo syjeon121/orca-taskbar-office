@@ -8,6 +8,8 @@ import { getSettings } from './settings'
 // See docs/development.md for how Orca states map to character states.
 
 const POLL_MS = 3000
+/** Longest a poll waits for a slow target. Its answer is picked up by a later poll */
+const TARGET_WAIT_MS = 2500
 const ENVIRONMENT_REFRESH_MS = 60000
 /** After this many consecutive failures a target is considered disconnected and its sessions are cleared */
 const FAILURES_BEFORE_CLEAR = 3
@@ -81,9 +83,12 @@ const BACKGROUND_KINDS: BackgroundKind[] = ['command', 'agent', 'workflow', 'mon
 /** More than this is never drawn, and the tooltip would only get long */
 const MAX_BACKGROUND = 8
 
+/** States of background work that hasn't ended. Orca reports a running monitor as 'monitoring', not 'working' */
+const LIVE_STATES = ['working', 'monitoring', 'waiting', 'blocked']
+
 /** Background work still running. Uses children when Orca reports them; otherwise its subagent list */
 function backgroundOf(agent: OrcaAgent): BackgroundTask[] {
-  const running = (item: { state?: string }): boolean => item.state === 'working'
+  const running = (item: { state?: string }): boolean => LIVE_STATES.includes(item.state ?? '')
   const tasks: BackgroundTask[] = agent.children
     ? agent.children.filter(running).map((c) => ({
         kind: BACKGROUND_KINDS.includes(c.kind as BackgroundKind) ? (c.kind as BackgroundKind) : 'unknown',
@@ -107,6 +112,8 @@ interface Target {
   lastGood: Candidate[]
   failures: number
   lastError: string
+  /** A query is still running, so don't start another */
+  fetching: boolean
 }
 
 function parse(stdout: string, environment: OrcaEnvironment | null): Candidate[] {
@@ -204,7 +211,7 @@ function targetFor(environment: OrcaEnvironment | null): Target {
   const key = environment?.id ?? 'local'
   let target = targets.get(key)
   if (!target) {
-    target = { environment, lastGood: [], failures: 0, lastError: '' }
+    target = { environment, lastGood: [], failures: 0, lastError: '', fetching: false }
     targets.set(key, target)
   }
   target.environment = environment
@@ -214,6 +221,7 @@ function targetFor(environment: OrcaEnvironment | null): Target {
 async function fetchTarget(target: Target): Promise<void> {
   const args = ['worktree', 'ps', '--json']
   if (target.environment) args.push('--environment', target.environment.id)
+  target.fetching = true
   try {
     target.lastGood = parse(await callOrca(args), target.environment)
     target.failures = 0
@@ -222,7 +230,31 @@ async function fetchTarget(target: Target): Promise<void> {
     target.lastError = error instanceof Error ? error.message.split('\n')[0] : String(error)
     // Keep the last result on brief failures so characters don't flicker in and out
     if (target.failures >= FAILURES_BEFORE_CLEAR) target.lastGood = []
+  } finally {
+    target.fetching = false
   }
+}
+
+/**
+ * Queries every idle target. An unreachable remote takes 10 s or more to fail, so this never holds up the others:
+ * it doesn't wait for targets whose last query failed, and waits only briefly for the rest.
+ */
+async function fetchTargets(all: Target[]): Promise<void> {
+  const awaited: Promise<void>[] = []
+  for (const target of all) {
+    if (target.fetching) continue
+    const healthy = target.failures === 0
+    const fetched = fetchTarget(target)
+    if (healthy || !target.environment) awaited.push(fetched)
+  }
+  let timeout: NodeJS.Timeout | undefined
+  await Promise.race([
+    Promise.all(awaited),
+    new Promise((resolve) => {
+      timeout = setTimeout(resolve, TARGET_WAIT_MS)
+    }),
+  ])
+  clearTimeout(timeout)
 }
 
 async function poll(onStatus: (status: PollerStatus) => void): Promise<void> {
@@ -231,7 +263,7 @@ async function poll(onStatus: (status: PollerStatus) => void): Promise<void> {
   const disabled = new Set(getSettings().disabledEnvironments)
   const local = targetFor(null)
   const remotes = environments.filter((e) => !disabled.has(e.id)).map(targetFor)
-  await Promise.all([local, ...remotes].map(fetchTarget))
+  await fetchTargets([local, ...remotes])
   if (!running) return
 
   const candidates = [local, ...remotes].flatMap((t) => t.lastGood)

@@ -93,6 +93,15 @@ export interface LabelAnchor {
   since: number
 }
 
+/** Where a label was drawn, in CSS pixels */
+export interface LabelBox {
+  id: string
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
 /** Widest a label may be, in scene pixels */
 const MAX_WIDTH = 120
 /** Closest two labels may be (center to center, scene pixels). Closer ones are dropped rather than cut to a stub */
@@ -112,9 +121,9 @@ function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
 
 /**
  * Draws the labels. ctx is a canvas covering the whole strip at device resolution, already scaled so that
- * one unit is one scene pixel times layout.scale (a CSS pixel).
+ * one unit is one scene pixel times layout.scale (a CSS pixel). Returns where each label ended up, for hit testing.
  */
-export function drawLabels(ctx: CanvasRenderingContext2D, anchors: LabelAnchor[], layout: Layout, hoveredId: string | null): void {
+export function drawLabels(ctx: CanvasRenderingContext2D, anchors: LabelAnchor[], layout: Layout, hoveredId: string | null): LabelBox[] {
   const s = layout.scale
   const boxH = layout.labelLane * s - MARGIN_Y * 2
   // The font follows the scale rather than the box, so the box leaves room above and below the text
@@ -132,7 +141,7 @@ export function drawLabels(ctx: CanvasRenderingContext2D, anchors: LabelAnchor[]
   for (const a of byPriority) if (kept.every((k) => Math.abs(k.cx - a.cx) >= MIN_SPACING)) kept.push(a)
 
   const sorted = kept.sort((a, b) => a.cx - b.cx)
-  sorted.forEach((a, i) => {
+  return sorted.map((a, i) => {
     // Bound each label by the midpoints to its neighbours, even when clamped against a strip edge.
     const left = i === 0 ? 0 : Math.ceil(((sorted[i - 1].cx + a.cx + GAP) * s) / 2)
     const right = i === sorted.length - 1 ? layout.sceneWidth * s : Math.floor(((a.cx + sorted[i + 1].cx - GAP) * s) / 2)
@@ -161,5 +170,6 @@ export function drawLabels(ctx: CanvasRenderingContext2D, anchors: LabelAnchor[]
     }
     ctx.fillStyle = '#f2f2ec'
     ctx.fillText(text, x + padX + lead, MARGIN_Y + boxH / 2 + 1)
+    return { id: a.id, x, y: MARGIN_Y, w, h: boxH }
   })
 }

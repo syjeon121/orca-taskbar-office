@@ -1,6 +1,7 @@
 import { BrowserWindow, ipcMain, screen, type Display, type Rectangle } from 'electron'
 import { join } from 'node:path'
 import { LABEL_LANE_HEIGHT, MIN_WIDTH_FRACTION, sceneHeight, type Layout, type Settings } from '../shared/types'
+import { keepOnTop } from './keep-on-top'
 import { getSettings, updateSettings } from './settings'
 
 let win: BrowserWindow | null = null
@@ -67,6 +68,7 @@ export function createWindow(): BrowserWindow {
     },
   })
   win.setAlwaysOnTop(true, 'screen-saver')
+  keepOnTop(win)
   // Click-through by default. The forward option still delivers mouse moves to the renderer for hover detection
   win.setIgnoreMouseEvents(true, { forward: true })
   win.loadFile(join(__dirname, 'index.html'))

@@ -2,7 +2,7 @@ import type { SessionInfo, SessionStatus } from '../shared/types'
 import { CHAR_H, CHAR_W, TABLE_SIDE_OFFSET, TREADMILL_H, type Geometry } from './scene'
 import { drawBackEffects, drawFloor, drawFrontEffects, drawShadow, renderSceneArt, type SceneArt } from './scene-art'
 import { narration, workLabel, type LabelAnchor } from './labels'
-import { drawBubble, drawCharacterOutlined, drawHelper, lookFor, MAX_HELPERS, toolKind, type BubbleKind, type Look, type Pose } from './sprites'
+import { drawBubble, drawCharacterOutlined, drawHelper, inBubble, lookFor, MAX_HELPERS, toolKind, type BubbleKind, type Look, type Pose } from './sprites'
 
 // Takes the session list, then moves and draws the characters.
 // Each character derives where it should be from its status, walks there, and strikes a pose on arrival.
@@ -479,15 +479,26 @@ export class Office {
   }
 
   /** The character at a scene coordinate. When they overlap, the one drawn last (in front) wins */
-  hitTest(x: number, y: number): string | null {
+  hitTest(x: number, y: number, now: number): string | null {
     const top = this.g.floorY - CHAR_H - TREADMILL_H
-    if (y < top || y >= this.g.floorY) return null
+    if (y >= top && y < this.g.floorY) {
+      for (let i = this.chars.length - 1; i >= 0; i--) {
+        const c = this.chars[i]
+        const left = Math.round(c.x)
+        if (!c.leaving && x >= left && x < left + CHAR_W) return c.id
+      }
+    }
+    // Bubbles belong to their character. The last one drawn is on top
     for (let i = this.chars.length - 1; i >= 0; i--) {
       const c = this.chars[i]
-      const left = Math.round(c.x)
-      if (!c.leaving && x >= left && x < left + CHAR_W) return c.id
+      if (this.bubbleOf(c, now) && inBubble(x, y, Math.round(c.x), this.feetY(c) - CHAR_H, this.g.w)) return c.id
     }
     return null
+  }
+
+  /** Raised by the belt height while on the treadmill */
+  private feetY(c: Character): number {
+    return this.g.floorY - (c.arrived && c.place.kind === 'treadmill' ? TREADMILL_H : 0)
   }
 
   /** Scene x coordinate of the character's center */
@@ -532,11 +543,9 @@ export class Office {
     drawBackEffects(ctx, g, now)
 
     const atDesk = (c: Character): boolean => c.arrived && c.place.kind === 'desk'
-    /** Raised by the belt height while on the treadmill */
-    const feetY = (c: Character): number => g.floorY - (c.arrived && c.place.kind === 'treadmill' ? TREADMILL_H : 0)
     const drawOne = (c: Character): void => {
       ctx.globalAlpha = Math.max(0, Math.min(1, c.alpha))
-      drawCharacterOutlined(ctx, Math.round(c.x), feetY(c), c.look, this.poseOf(c, now), c.facing, now, c.id === this.hoveredId)
+      drawCharacterOutlined(ctx, Math.round(c.x), this.feetY(c), c.look, this.poseOf(c, now), c.facing, now, c.id === this.hoveredId)
       ctx.globalAlpha = 1
     }
 
@@ -561,7 +570,7 @@ export class Office {
       ctx.globalAlpha = Math.max(0, Math.min(1, c.alpha))
       const x = Math.round(c.x)
       const hx = x >= 7 ? x - 6 : x + CHAR_W + 1
-      const headTop = feetY(c) - CHAR_H
+      const headTop = this.feetY(c) - CHAR_H
       const rows = [headTop + 1, headTop + 7, headTop - 5]
       c.info.background.slice(0, MAX_HELPERS).forEach((task, i) => drawHelper(ctx, hx, rows[i], task.kind, now, i))
       ctx.globalAlpha = 1
@@ -571,7 +580,7 @@ export class Office {
       const kind = this.bubbleOf(c, now)
       // Bob marks that await acknowledgement so they stand out
       const bob = this.pendingResult(c) && Math.floor(now / 450) % 2 ? 1 : 0
-      if (kind) drawBubble(ctx, Math.round(c.x), feetY(c) - CHAR_H - bob, kind, g.w, now)
+      if (kind) drawBubble(ctx, Math.round(c.x), this.feetY(c) - CHAR_H - bob, kind, g.w, now)
     }
   }
 }
